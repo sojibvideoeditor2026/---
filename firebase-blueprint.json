@@ -1,0 +1,293 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Registry of authorized foundation administrators.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile document isolated from public reads.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "photoUrl": { "type": "string", "maxLength": 2048 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "FoundingMember": {
+      "title": "FoundingMember",
+      "description": "Public non-PII profile of a founding member of Al-Mubashshir Foundation.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "joiningDate": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "status": { "type": "string", "enum": ["active", "founding", "inactive"] },
+        "roleLabel": { "type": "string", "maxLength": 100 },
+        "photoUrl": { "type": "string", "maxLength": 2048 },
+        "order": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "joiningDate", "status", "order", "createdAt", "updatedAt"]
+    },
+    "CommitteeMember": {
+      "title": "CommitteeMember",
+      "description": "Executive committee member profile and official responsibility.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "designation": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "responsibility": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "photoUrl": { "type": "string", "maxLength": 2048 },
+        "order": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "designation", "responsibility", "order", "createdAt", "updatedAt"]
+    },
+    "MonthlyFund": {
+      "title": "MonthlyFund",
+      "description": "Monthly fund collection cycle configuration and public aggregate summary.",
+      "type": "object",
+      "properties": {
+        "monthKey": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "monthLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "contributionAmount": { "type": "number" },
+        "bkashNumber": { "type": "string", "minLength": 11, "maxLength": 20 },
+        "paymentType": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "instructionText": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "treasurerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "treasurerTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "isActive": { "type": "boolean" },
+        "totalCollected": { "type": "number" },
+        "verifiedCount": { "type": "integer" },
+        "targetMembersCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "monthKey",
+        "monthLabel",
+        "contributionAmount",
+        "bkashNumber",
+        "paymentType",
+        "instructionText",
+        "treasurerName",
+        "treasurerTitle",
+        "isActive",
+        "totalCollected",
+        "verifiedCount",
+        "targetMembersCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Confidential member monthly contribution record with admin-only verification.",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string", "maxLength": 128 },
+        "memberName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "monthKey": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "monthLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "amount": { "type": "number" },
+        "paymentDate": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "trxId": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "submittedByUid": { "type": "string", "maxLength": 128 },
+        "verifiedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberName", "monthKey", "monthLabel", "amount", "paymentDate", "trxId", "status", "createdAt", "updatedAt"]
+    },
+    "DonationRecord": {
+      "title": "DonationRecord",
+      "description": "Confidential humanitarian donation record reviewed and verified by admins.",
+      "type": "object",
+      "properties": {
+        "donorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "trxId": { "type": "string", "maxLength": 64 },
+        "donationDate": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "purpose": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "submittedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["donorName", "amount", "method", "donationDate", "status", "createdAt", "updatedAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Foundation humanitarian activity or program.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "shortDescription": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "fullDescription": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "imageUrl": { "type": "string", "maxLength": 2048 },
+        "location": { "type": "string", "maxLength": 160 },
+        "dateLabel": { "type": "string", "maxLength": 80 },
+        "order": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "shortDescription", "fullDescription", "category", "order", "createdAt", "updatedAt"]
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "Official announcement or notice published on the foundation notice board.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "category": { "type": "string", "enum": ["general", "monthly_fund", "meeting", "emergency"] },
+        "noticeDate": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "isPinned": { "type": "boolean" },
+        "publishedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "category", "noticeDate", "isPinned", "createdAt", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Categorized photo gallery record.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": ["মানবসেবা", "বৃক্ষরোপণ", "শীতবস্ত্র বিতরণ", "রক্তদান", "সামাজিক কার্যক্রম", "অন্যান্য"]
+        },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "caption": { "type": "string", "maxLength": 300 },
+        "dateLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "imageUrl", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Visitor contact inquiry submitted from the public contact form.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["unread", "read", "replied"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "message", "status", "createdAt", "updatedAt"]
+    },
+    "WebsiteSettings": {
+      "title": "WebsiteSettings",
+      "description": "Official public configuration and editable branding copy.",
+      "type": "object",
+      "properties": {
+        "orgNameBn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "orgNameEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "tagline": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "heroTitle": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "heroSubtitle": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "aboutText": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "establishedDate": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "addressBn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "addressEn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "postalCode": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "facebookUrl": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "bkashNumber": { "type": "string", "minLength": 11, "maxLength": 20 },
+        "logoUrl": { "type": "string", "maxLength": 2048 },
+        "seeded": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orgNameBn",
+        "orgNameEn",
+        "tagline",
+        "heroTitle",
+        "heroSubtitle",
+        "aboutText",
+        "establishedDate",
+        "addressBn",
+        "postalCode",
+        "facebookUrl",
+        "bkashNumber",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Authorized admin accounts."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user profiles."
+    },
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/FoundingMember" },
+      "description": "Public non-PII founding member directory."
+    },
+    "/committee/{committeeId}": {
+      "schema": { "$ref": "#/entities/CommitteeMember" },
+      "description": "Executive committee profiles."
+    },
+    "/monthly_funds/{fundId}": {
+      "schema": { "$ref": "#/entities/MonthlyFund" },
+      "description": "Monthly fund collection cycles and public summary totals."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Confidential member monthly payment records and transaction IDs."
+    },
+    "/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/DonationRecord" },
+      "description": "Confidential donation records and review statuses."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Humanitarian foundation activities."
+    },
+    "/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/Notice" },
+      "description": "Published notice board announcements."
+    },
+    "/gallery/{galleryId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Categorized photo gallery."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Public contact form submissions for admin review."
+    },
+    "/website_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WebsiteSettings" },
+      "description": "Official foundation website settings."
+    }
+  }
+}

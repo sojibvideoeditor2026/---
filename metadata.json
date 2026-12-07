@@ -1,0 +1,8 @@
+{
+  "name": "আল-মুবাশশির ফাউন্ডেশন | Al-Mubashshir Foundation",
+  "description": "মানবসেবা | শিক্ষা | সমাজকল্যাণ — গরিব, অসহায় ও সুবিধাবঞ্চিত মানুষের পাশে দাঁড়ানো। প্রতিষ্ঠিত: ২৩ অক্টোবর ২০২৬।",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

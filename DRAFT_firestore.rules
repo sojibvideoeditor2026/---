@@ -1,0 +1,439 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'sojibvideoeditor2026@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidMonthKey(val) {
+      return val is string && val.size() >= 4 && val.size() <= 20 && val.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    // 3. Entity Validation Blueprints (No existing() or diff() inside these helpers)
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        isNonEmptyString(data.email, 3, 200) &&
+        (!('displayName' in data) || isNonEmptyString(data.displayName, 1, 120)) &&
+        data.role in ['super_admin', 'admin'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        isNonEmptyString(data.displayName, 1, 120) &&
+        isNonEmptyString(data.email, 3, 200) &&
+        (!('photoUrl' in data) || isOptionalString(data.photoUrl, 2048)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFoundingMember(data) {
+      return data.keys().hasAll(['name', 'joiningDate', 'status', 'order', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'joiningDate', 'status', 'roleLabel', 'photoUrl', 'order', 'createdAt', 'updatedAt']) &&
+        isNonEmptyString(data.name, 1, 120) &&
+        isNonEmptyString(data.joiningDate, 1, 60) &&
+        data.status in ['active', 'founding', 'inactive'] &&
+        (!('roleLabel' in data) || isOptionalString(data.roleLabel, 100)) &&
+        (!('photoUrl' in data) || isOptionalString(data.photoUrl, 2048)) &&
+        data.order is int &&
+        data.order >= 0 &&
+        data.order <= 10000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCommitteeMember(data) {
+      return data.keys().hasAll(['name', 'designation', 'responsibility', 'order', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'designation', 'responsibility', 'photoUrl', 'order', 'createdAt', 'updatedAt']) &&
+        isNonEmptyString(data.name, 1, 120) &&
+        isNonEmptyString(data.designation, 1, 120) &&
+        isNonEmptyString(data.responsibility, 1, 600) &&
+        (!('photoUrl' in data) || isOptionalString(data.photoUrl, 2048)) &&
+        data.order is int &&
+        data.order >= 0 &&
+        data.order <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMonthlyFund(data) {
+      return data.keys().hasAll([
+          'monthKey', 'monthLabel', 'contributionAmount', 'bkashNumber',
+          'paymentType', 'instructionText', 'treasurerName', 'treasurerTitle',
+          'isActive', 'totalCollected', 'verifiedCount', 'targetMembersCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'monthKey', 'monthLabel', 'contributionAmount', 'bkashNumber',
+          'paymentType', 'instructionText', 'treasurerName', 'treasurerTitle',
+          'isActive', 'totalCollected', 'verifiedCount', 'targetMembersCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidMonthKey(data.monthKey) &&
+        isNonEmptyString(data.monthLabel, 1, 80) &&
+        data.contributionAmount is number && data.contributionAmount >= 0 && data.contributionAmount <= 1000000 &&
+        isNonEmptyString(data.bkashNumber, 11, 20) &&
+        isNonEmptyString(data.paymentType, 1, 40) &&
+        isNonEmptyString(data.instructionText, 1, 2000) &&
+        isNonEmptyString(data.treasurerName, 1, 120) &&
+        isNonEmptyString(data.treasurerTitle, 1, 120) &&
+        data.isActive is bool &&
+        data.totalCollected is number && data.totalCollected >= 0 && data.totalCollected <= 1000000000 &&
+        data.verifiedCount is int && data.verifiedCount >= 0 && data.verifiedCount <= 100000 &&
+        data.targetMembersCount is int && data.targetMembersCount >= 0 && data.targetMembersCount <= 100000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentRecord(data) {
+      return data.keys().hasAll(['memberName', 'monthKey', 'monthLabel', 'amount', 'paymentDate', 'trxId', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'memberId', 'memberName', 'monthKey', 'monthLabel', 'amount',
+          'paymentDate', 'trxId', 'status', 'notes', 'submittedByUid',
+          'verifiedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        (!('memberId' in data) || isOptionalString(data.memberId, 128)) &&
+        isNonEmptyString(data.memberName, 1, 120) &&
+        isValidMonthKey(data.monthKey) &&
+        isNonEmptyString(data.monthLabel, 1, 80) &&
+        data.amount is number && data.amount > 0 && data.amount <= 1000000 &&
+        isNonEmptyString(data.paymentDate, 1, 40) &&
+        isNonEmptyString(data.trxId, 4, 64) &&
+        data.status in ['pending', 'verified', 'rejected'] &&
+        (!('notes' in data) || isOptionalString(data.notes, 400)) &&
+        (!('submittedByUid' in data) || isOptionalString(data.submittedByUid, 128)) &&
+        (!('verifiedByUid' in data) || isOptionalString(data.verifiedByUid, 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDonationRecord(data) {
+      return data.keys().hasAll(['donorName', 'amount', 'method', 'donationDate', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'donorName', 'phone', 'amount', 'method', 'trxId', 'donationDate',
+          'purpose', 'status', 'notes', 'submittedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.donorName, 1, 120) &&
+        (!('phone' in data) || isOptionalString(data.phone, 24)) &&
+        data.amount is number && data.amount > 0 && data.amount <= 100000000 &&
+        isNonEmptyString(data.method, 1, 40) &&
+        (!('trxId' in data) || isOptionalString(data.trxId, 64)) &&
+        isNonEmptyString(data.donationDate, 1, 40) &&
+        (!('purpose' in data) || isOptionalString(data.purpose, 200)) &&
+        data.status in ['pending', 'verified', 'rejected'] &&
+        (!('notes' in data) || isOptionalString(data.notes, 400)) &&
+        (!('submittedByUid' in data) || isOptionalString(data.submittedByUid, 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['title', 'shortDescription', 'fullDescription', 'category', 'order', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'shortDescription', 'fullDescription', 'category', 'imageUrl', 'location', 'dateLabel', 'order', 'createdAt', 'updatedAt']) &&
+        isNonEmptyString(data.title, 1, 140) &&
+        isNonEmptyString(data.shortDescription, 1, 400) &&
+        isNonEmptyString(data.fullDescription, 1, 3000) &&
+        isNonEmptyString(data.category, 1, 80) &&
+        (!('imageUrl' in data) || isOptionalString(data.imageUrl, 2048)) &&
+        (!('location' in data) || isOptionalString(data.location, 160)) &&
+        (!('dateLabel' in data) || isOptionalString(data.dateLabel, 80)) &&
+        data.order is int && data.order >= 0 && data.order <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotice(data) {
+      return data.keys().hasAll(['title', 'content', 'category', 'noticeDate', 'isPinned', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'content', 'category', 'noticeDate', 'isPinned', 'publishedBy', 'createdAt', 'updatedAt']) &&
+        isNonEmptyString(data.title, 1, 180) &&
+        isNonEmptyString(data.content, 1, 4000) &&
+        data.category in ['general', 'monthly_fund', 'meeting', 'emergency'] &&
+        isNonEmptyString(data.noticeDate, 1, 60) &&
+        data.isPinned is bool &&
+        (!('publishedBy' in data) || isOptionalString(data.publishedBy, 120)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['title', 'category', 'imageUrl', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'category', 'imageUrl', 'caption', 'dateLabel', 'createdAt', 'updatedAt']) &&
+        isNonEmptyString(data.title, 1, 140) &&
+        data.category in ['মানবসেবা', 'বৃক্ষরোপণ', 'শীতবস্ত্র বিতরণ', 'রক্তদান', 'সামাজিক কার্যক্রম', 'অন্যান্য'] &&
+        isNonEmptyString(data.imageUrl, 1, 2048) &&
+        (!('caption' in data) || isOptionalString(data.caption, 300)) &&
+        (!('dateLabel' in data) || isOptionalString(data.dateLabel, 60)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'phone', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'phone', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        isNonEmptyString(data.name, 1, 120) &&
+        isNonEmptyString(data.phone, 6, 24) &&
+        isNonEmptyString(data.message, 2, 2000) &&
+        data.status in ['unread', 'read', 'replied'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWebsiteSettings(data) {
+      return data.keys().hasAll([
+          'orgNameBn', 'orgNameEn', 'tagline', 'heroTitle', 'heroSubtitle',
+          'aboutText', 'establishedDate', 'addressBn', 'postalCode',
+          'facebookUrl', 'bkashNumber', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orgNameBn', 'orgNameEn', 'tagline', 'heroTitle', 'heroSubtitle',
+          'aboutText', 'establishedDate', 'addressBn', 'addressEn', 'postalCode',
+          'facebookUrl', 'bkashNumber', 'logoUrl', 'seeded', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.orgNameBn, 1, 140) &&
+        isNonEmptyString(data.orgNameEn, 1, 140) &&
+        isNonEmptyString(data.tagline, 1, 200) &&
+        isNonEmptyString(data.heroTitle, 1, 220) &&
+        isNonEmptyString(data.heroSubtitle, 1, 500) &&
+        isNonEmptyString(data.aboutText, 1, 3000) &&
+        isNonEmptyString(data.establishedDate, 1, 80) &&
+        isNonEmptyString(data.addressBn, 1, 240) &&
+        (!('addressEn' in data) || isOptionalString(data.addressEn, 240)) &&
+        isNonEmptyString(data.postalCode, 1, 20) &&
+        isNonEmptyString(data.facebookUrl, 1, 300) &&
+        isNonEmptyString(data.bkashNumber, 11, 20) &&
+        (!('logoUrl' in data) || isOptionalString(data.logoUrl, 2048)) &&
+        (!('seeded' in data) || data.seeded is bool) &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdminRole(incoming()) &&
+        incoming().uid == adminId && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(adminId) && isAdmin() && isValidAdminRole(incoming()) &&
+        incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == userId));
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isVerifiedUser() && request.auth.uid == userId &&
+        isValidUserProfile(incoming()) && incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerifiedUser() && (isAdmin() || request.auth.uid == userId) &&
+        isValidUserProfile(incoming()) && incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /members/{memberId} {
+      allow get: if isValidId(memberId);
+      allow list: if true;
+      allow create: if isValidId(memberId) && isAdmin() && isValidFoundingMember(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(memberId) && isAdmin() && isValidFoundingMember(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'joiningDate', 'status', 'roleLabel', 'photoUrl', 'order', 'updatedAt']);
+      allow delete: if isValidId(memberId) && isAdmin();
+    }
+
+    match /committee/{committeeId} {
+      allow get: if isValidId(committeeId);
+      allow list: if true;
+      allow create: if isValidId(committeeId) && isAdmin() && isValidCommitteeMember(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(committeeId) && isAdmin() && isValidCommitteeMember(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'designation', 'responsibility', 'photoUrl', 'order', 'updatedAt']);
+      allow delete: if isValidId(committeeId) && isAdmin();
+    }
+
+    match /monthly_funds/{fundId} {
+      allow get: if isValidId(fundId);
+      allow list: if true;
+      allow create: if isValidId(fundId) && isAdmin() && isValidMonthlyFund(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(fundId) && isAdmin() && isValidMonthlyFund(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'monthKey', 'monthLabel', 'contributionAmount', 'bkashNumber',
+          'paymentType', 'instructionText', 'treasurerName', 'treasurerTitle',
+          'isActive', 'totalCollected', 'verifiedCount', 'targetMembersCount', 'updatedAt'
+        ]);
+      allow delete: if isValidId(fundId) && isAdmin();
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (
+        isAdmin() ||
+        (isVerifiedUser() && resource.data.submittedByUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && resource.data.submittedByUid == request.auth.uid
+      );
+      allow create: if isValidId(paymentId) && isValidPaymentRecord(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isVerifiedUser() &&
+            incoming().status == 'pending' &&
+            'submittedByUid' in incoming() &&
+            incoming().submittedByUid == request.auth.uid &&
+            !('verifiedByUid' in incoming())
+          )
+        );
+      allow update: if isValidId(paymentId) && isAdmin() && isValidPaymentRecord(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'memberId', 'memberName', 'monthKey', 'monthLabel', 'amount',
+          'paymentDate', 'trxId', 'status', 'notes', 'verifiedByUid', 'updatedAt'
+        ]);
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    match /donations/{donationId} {
+      allow get: if isValidId(donationId) && (
+        isAdmin() ||
+        (isVerifiedUser() && resource.data.submittedByUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && resource.data.submittedByUid == request.auth.uid
+      );
+      allow create: if isValidId(donationId) && isValidDonationRecord(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            incoming().status == 'pending' &&
+            (!('submittedByUid' in incoming()) || (isVerifiedUser() && incoming().submittedByUid == request.auth.uid))
+          )
+        );
+      allow update: if isValidId(donationId) && isAdmin() && isValidDonationRecord(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'donorName', 'phone', 'amount', 'method', 'trxId', 'donationDate',
+          'purpose', 'status', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(donationId) && isAdmin();
+    }
+
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId);
+      allow list: if true;
+      allow create: if isValidId(activityId) && isAdmin() && isValidActivity(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(activityId) && isAdmin() && isValidActivity(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'shortDescription', 'fullDescription', 'category',
+          'imageUrl', 'location', 'dateLabel', 'order', 'updatedAt'
+        ]);
+      allow delete: if isValidId(activityId) && isAdmin();
+    }
+
+    match /notices/{noticeId} {
+      allow get: if isValidId(noticeId);
+      allow list: if true;
+      allow create: if isValidId(noticeId) && isAdmin() && isValidNotice(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(noticeId) && isAdmin() && isValidNotice(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'content', 'category', 'noticeDate', 'isPinned', 'publishedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(noticeId) && isAdmin();
+    }
+
+    match /gallery/{galleryId} {
+      allow get: if isValidId(galleryId);
+      allow list: if true;
+      allow create: if isValidId(galleryId) && isAdmin() && isValidGalleryItem(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(galleryId) && isAdmin() && isValidGalleryItem(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'imageUrl', 'caption', 'dateLabel', 'updatedAt'
+        ]);
+      allow delete: if isValidId(galleryId) && isAdmin();
+    }
+
+    match /contact_messages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming()) &&
+        incoming().status == 'unread' &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(messageId) && isAdmin() && isValidContactMessage(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    match /website_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isValidId(settingId) && isAdmin() && isValidWebsiteSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isAdmin() && isValidWebsiteSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'orgNameBn', 'orgNameEn', 'tagline', 'heroTitle', 'heroSubtitle',
+          'aboutText', 'establishedDate', 'addressBn', 'addressEn', 'postalCode',
+          'facebookUrl', 'bkashNumber', 'logoUrl', 'seeded', 'updatedAt'
+        ]);
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+  }
+}
